@@ -1,0 +1,353 @@
+
+<div class="activities-page">
+
+  <div class="page-heading">
+    <div>
+      <h2>Activities</h2>
+      <p>Schedule and track calls, meetings, emails and follow-ups.</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddForm()">
+      <i class="bi bi-plus-lg"></i> Add Activity
+    </button>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success">{{ successMessage }}</div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-danger">{{ errorMessage }}</div>
+  }
+
+  <div class="summary-row">
+
+    <div class="summary-box">
+      <span>Total Activities</span>
+      <strong>{{ activities.length }}</strong>
+    </div>
+
+    <div class="summary-box">
+      <span>Pending</span>
+      <strong>{{ pendingCount }}</strong>
+    </div>
+
+    <div class="summary-box">
+      <span>Completed</span>
+      <strong>{{ completedCount }}</strong>
+    </div>
+
+    <div class="summary-box">
+      <span>Overdue</span>
+      <strong>{{ overdueCount }}</strong>
+    </div>
+
+  </div>
+
+  <div class="content-card">
+
+    <div class="table-toolbar">
+
+      <div>
+        <h5>Activity Directory</h5>
+        <p>Monitor follow-ups and activity completion.</p>
+      </div>
+
+      <div class="toolbar-controls">
+
+        <select
+          class="form-select status-filter"
+          [(ngModel)]="statusFilter"
+          name="statusFilter">
+
+          <option value="ALL">All Activities</option>
+          <option value="PENDING">Pending</option>
+          <option value="COMPLETED">Completed</option>
+          <option value="OVERDUE">Overdue</option>
+
+        </select>
+
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+
+          <input
+            type="text"
+            placeholder="Search activities..."
+            [(ngModel)]="searchText"
+            name="searchText">
+        </div>
+
+      </div>
+
+    </div>
+
+    @if (loading) {
+      <p class="text-center p-4">Loading activities...</p>
+    }
+
+    @if (!loading) {
+
+      <div class="table-responsive">
+
+        <table class="table align-middle">
+
+          <thead>
+            <tr>
+              <th>ACTIVITY</th>
+              <th>TYPE</th>
+              <th>RELATED LEAD</th>
+              <th>COMPANY</th>
+              <th>DUE DATE</th>
+              <th>STATUS</th>
+              <th>ACTIONS</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (activity of filteredActivities; track activity.activityId) {
+
+              <tr>
+
+                <td>
+                  <strong>{{ activity.subject }}</strong>
+
+                  <small class="d-block text-muted">
+                    Activity #{{ activity.activityId }}
+                  </small>
+                </td>
+
+                <td>
+                  <span class="type-pill">
+                    {{ activity.type }}
+                  </span>
+                </td>
+
+                <td>{{ getLeadName(activity) }}</td>
+
+                <td>
+                  {{ activity.lead?.company?.companyName || '—' }}
+                </td>
+
+                <td>
+                  {{ activity.dueDate | date:'mediumDate' }}
+                </td>
+
+                <td>
+
+                  @if (activity.completedDate) {
+                    <span class="status-pill completed-status">
+                      COMPLETED
+                    </span>
+                  } @else if (isOverdue(activity)) {
+                    <span class="status-pill overdue-status">
+                      OVERDUE
+                    </span>
+                  } @else {
+                    <span class="status-pill pending-status">
+                      PENDING
+                    </span>
+                  }
+
+                </td>
+
+                <td>
+                  <div class="action-buttons">
+
+                    @if (!activity.completedDate) {
+                      <button
+                        class="action-btn complete-btn"
+                        title="Mark complete"
+                        (click)="markComplete(activity)">
+                        <i class="bi bi-check-lg"></i>
+                      </button>
+
+                      <button
+                        class="action-btn"
+                        title="Edit"
+                        (click)="openEditForm(activity)">
+                        <i class="bi bi-pencil"></i>
+                      </button>
+                    }
+
+                    <button
+                      class="action-btn delete-btn"
+                      title="Delete"
+                      (click)="deleteActivity(activity)">
+                      <i class="bi bi-trash"></i>
+                    </button>
+
+                  </div>
+                </td>
+
+              </tr>
+
+            }
+
+            @if (filteredActivities.length === 0) {
+              <tr>
+                <td colspan="7" class="text-center p-4">
+                  No activities found.
+                </td>
+              </tr>
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+    <div class="table-footer">
+      Showing {{ filteredActivities.length }} of {{ activities.length }} activities
+    </div>
+
+  </div>
+
+  @if (showForm) {
+
+    <div class="modal-backdrop-custom" (click)="closeForm()">
+
+      <div class="activity-modal" (click)="$event.stopPropagation()">
+
+        <div class="modal-heading">
+
+          <div>
+            <h4>
+              {{ editingId === null ? 'Schedule Activity' : 'Edit Activity' }}
+            </h4>
+
+            <p>Enter the activity details and follow-up schedule.</p>
+          </div>
+
+          <button class="close-button" (click)="closeForm()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+
+        </div>
+
+        <form #activityForm="ngForm" (ngSubmit)="saveActivity()">
+
+          <div class="form-grid">
+
+            <div class="form-field full-width">
+              <label>Related Lead *</label>
+
+              <select
+                class="form-select"
+                name="leadId"
+                [(ngModel)]="form.leadId"
+                required>
+
+                <option [ngValue]="0" disabled>
+                  Select a lead
+                </option>
+
+                @for (lead of leads; track lead.leadId) {
+                  <option [ngValue]="lead.leadId">
+                    Lead #{{ lead.leadId }} —
+                    {{ lead.company?.companyName || 'Company' }}
+                  </option>
+                }
+
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label>Activity Type *</label>
+
+              <select
+                class="form-select"
+                name="type"
+                [(ngModel)]="form.type"
+                required>
+
+                @for (type of activityTypes; track type) {
+                  <option [value]="type">{{ type }}</option>
+                }
+
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label>Due Date *</label>
+
+              <input
+                class="form-control"
+                type="date"
+                name="dueDate"
+                [(ngModel)]="form.dueDate"
+                required>
+            </div>
+
+            <div class="form-field full-width">
+              <label>Subject *</label>
+
+              <input
+                class="form-control"
+                name="subject"
+                [(ngModel)]="form.subject"
+                placeholder="e.g. Follow-up call with customer"
+                required
+                maxlength="200">
+            </div>
+
+            <div class="form-field full-width">
+              <label>Outcome</label>
+
+              <input
+                class="form-control"
+                name="outcome"
+                [(ngModel)]="form.outcome"
+                placeholder="Activity result (optional)">
+            </div>
+
+            <div class="form-field full-width">
+              <label>Notes</label>
+
+              <textarea
+                class="form-control"
+                name="notes"
+                rows="3"
+                [(ngModel)]="form.notes"
+                placeholder="Additional details...">
+              </textarea>
+            </div>
+
+          </div>
+
+          <div class="modal-actions">
+
+            <button
+              type="button"
+              class="btn btn-light"
+              (click)="closeForm()">
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="activityForm.invalid || leads.length === 0">
+              {{ editingId === null ? 'Save Activity' : 'Update Activity' }}
+            </button>
+
+          </div>
+
+          @if (leads.length === 0) {
+            <p class="text-danger mt-3 mb-0">
+              Create a lead before scheduling an activity.
+            </p>
+          }
+
+        </form>
+
+      </div>
+
+    </div>
+
+  }
+
+</div>

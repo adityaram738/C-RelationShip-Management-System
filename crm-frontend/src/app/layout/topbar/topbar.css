@@ -1,0 +1,66 @@
+
+.topbar {
+  min-height: 82px;
+  background: #ffffff;
+  border-bottom: 1px solid #e9edf3;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 32px;
+}
+
+.topbar h5 {
+  font-size: 17px;
+  margin: 0;
+  font-weight: 700;
+  color: #17243b;
+}
+
+.topbar p {
+  font-size: 12px;
+  margin: 4px 0 0;
+  color: #8290a4;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 25px;
+}
+
+.topbar-date {
+  color: #64748b;
+  font-size: 12px;
+}
+
+.profile {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.profile-avatar {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  color: white;
+  background: #3478f6;
+  font-weight: 700;
+}
+
+.profile strong,
+.profile small {
+  display: block;
+}
+
+.profile strong {
+  color: #17243b;
+  font-size: 12px;
+}
+
+.profile small {
+  color: #8290a4;
+  font-size: 11px;
+}

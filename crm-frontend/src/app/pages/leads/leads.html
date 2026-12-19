@@ -1,0 +1,372 @@
+
+<div class="leads-page">
+
+  <div class="page-heading">
+    <div>
+      <h2>Leads</h2>
+      <p>Track potential customers and manage your sales opportunities.</p>
+    </div>
+
+    <button class="btn btn-primary" (click)="openAddForm()">
+      <i class="bi bi-plus-lg"></i> Add Lead
+    </button>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success">{{ successMessage }}</div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-danger">{{ errorMessage }}</div>
+  }
+
+  <div class="summary-row">
+
+    <div class="summary-box">
+      <span>Total Leads</span>
+      <strong>{{ leads.length }}</strong>
+    </div>
+
+    <div class="summary-box">
+      <span>New Leads</span>
+      <strong>{{ newLeadsCount }}</strong>
+    </div>
+
+    <div class="summary-box">
+      <span>Qualified Leads</span>
+      <strong>{{ qualifiedLeadsCount }}</strong>
+    </div>
+
+    <div class="summary-box">
+      <span>Converted Leads</span>
+      <strong>{{ convertedLeadsCount }}</strong>
+    </div>
+
+  </div>
+
+  <div class="content-card">
+
+    <div class="table-toolbar">
+
+      <div>
+        <h5>Lead Directory</h5>
+        <p>View, search and manage your sales leads.</p>
+      </div>
+
+      <div class="toolbar-controls">
+
+        <select
+          class="form-select status-filter"
+          [(ngModel)]="statusFilter"
+          name="statusFilter">
+
+          <option value="ALL">All Statuses</option>
+
+          @for (status of statuses; track status) {
+            <option [value]="status">{{ status }}</option>
+          }
+
+        </select>
+
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+
+          <input
+            type="text"
+            placeholder="Search leads..."
+            [(ngModel)]="searchText"
+            name="searchText">
+        </div>
+
+      </div>
+    </div>
+
+    @if (loading) {
+      <p class="text-center p-4">Loading leads...</p>
+    }
+
+    @if (!loading) {
+
+      <div class="table-responsive">
+
+        <table class="table align-middle">
+
+          <thead>
+            <tr>
+              <th>LEAD / CONTACT</th>
+              <th>COMPANY</th>
+              <th>SOURCE</th>
+              <th>ASSIGNED TO</th>
+              <th>CREATED DATE</th>
+              <th>STATUS</th>
+              <th>RATING</th>
+              <th>ACTIONS</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (lead of filteredLeads; track lead.leadId) {
+
+              <tr>
+
+                <td>
+                  <strong>{{ getContactName(lead) }}</strong>
+
+                  <small class="d-block text-muted">
+                    Lead #{{ lead.leadId }}
+                  </small>
+                </td>
+
+                <td>{{ lead.company?.companyName || '—' }}</td>
+
+                <td>{{ lead.source || '—' }}</td>
+
+                <td>{{ lead.assignedTo || '—' }}</td>
+
+                <td>{{ lead.createdDate }}</td>
+
+                <td>
+                  <span class="status-pill"
+                    [class.status-new]="lead.status === 'NEW'"
+                    [class.status-contacted]="lead.status === 'CONTACTED'"
+                    [class.status-qualified]="lead.status === 'QUALIFIED'"
+                    [class.status-unqualified]="lead.status === 'UNQUALIFIED'"
+                    [class.status-converted]="lead.status === 'CONVERTED'">
+                    {{ lead.status }}
+                  </span>
+                </td>
+
+                <td>
+                  <span class="rating-pill"
+                    [class.rating-hot]="lead.rating === 'HOT'"
+                    [class.rating-warm]="lead.rating === 'WARM'"
+                    [class.rating-cold]="lead.rating === 'COLD'">
+                    {{ lead.rating || '—' }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="action-buttons">
+
+                    <button
+                      class="action-btn"
+                      title="Edit"
+                      (click)="openEditForm(lead)">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+
+                    <button
+                      class="action-btn delete-btn"
+                      title="Delete"
+                      (click)="deleteLead(lead)">
+                      <i class="bi bi-trash"></i>
+                    </button>
+
+                  </div>
+                </td>
+
+              </tr>
+            }
+
+            @if (filteredLeads.length === 0) {
+              <tr>
+                <td colspan="8" class="text-center p-4">
+                  No leads found.
+                </td>
+              </tr>
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+    }
+
+    <div class="table-footer">
+      Showing {{ filteredLeads.length }} of {{ leads.length }} leads
+    </div>
+
+  </div>
+
+  @if (showForm) {
+
+    <div class="modal-backdrop-custom" (click)="closeForm()">
+
+      <div class="lead-modal" (click)="$event.stopPropagation()">
+
+        <div class="modal-heading">
+
+          <div>
+            <h4>
+              {{ editingId === null ? 'Add New Lead' : 'Edit Lead' }}
+            </h4>
+            <p>Enter lead information and sales details.</p>
+          </div>
+
+          <button class="close-button" (click)="closeForm()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+
+        </div>
+
+        <form #leadForm="ngForm" (ngSubmit)="saveLead()">
+
+          <div class="form-grid">
+
+            <div class="form-field full-width">
+              <label>Company *</label>
+
+              <select
+                class="form-select"
+                name="companyId"
+                [(ngModel)]="form.companyId"
+                (ngModelChange)="onCompanyChange()"
+                required>
+
+                <option [ngValue]="0" disabled>
+                  Select a company
+                </option>
+
+                @for (company of companies; track company.companyId) {
+                  <option [ngValue]="company.companyId">
+                    {{ company.companyName }}
+                  </option>
+                }
+
+              </select>
+            </div>
+
+            <div class="form-field full-width">
+              <label>Contact</label>
+
+              <select
+                class="form-select"
+                name="contactId"
+                [(ngModel)]="form.contactId">
+
+                <option [ngValue]="null">
+                  No contact linked
+                </option>
+
+                @for (contact of availableContacts; track contact.contactId) {
+                  <option [ngValue]="contact.contactId">
+                    {{ contact.firstName }} {{ contact.lastName }}
+                  </option>
+                }
+
+              </select>
+
+              <small class="field-hint">
+                Contacts are filtered by the selected company.
+              </small>
+            </div>
+
+            <div class="form-field">
+              <label>Lead Source</label>
+
+              <input
+                class="form-control"
+                name="source"
+                [(ngModel)]="form.source"
+                placeholder="e.g. Website, Referral">
+            </div>
+
+            <div class="form-field">
+              <label>Assigned To</label>
+
+              <input
+                class="form-control"
+                name="assignedTo"
+                [(ngModel)]="form.assignedTo"
+                placeholder="Sales representative">
+            </div>
+
+            <div class="form-field">
+              <label>Created Date *</label>
+
+              <input
+                class="form-control"
+                type="date"
+                name="createdDate"
+                [(ngModel)]="form.createdDate"
+                required>
+            </div>
+
+            <div class="form-field">
+              <label>Status</label>
+
+              <select
+                class="form-select"
+                name="status"
+                [(ngModel)]="form.status">
+
+                @for (status of statuses; track status) {
+                  <option [value]="status">{{ status }}</option>
+                }
+
+              </select>
+            </div>
+
+            <div class="form-field full-width">
+              <label>Lead Rating</label>
+
+              <select
+                class="form-select"
+                name="rating"
+                [(ngModel)]="form.rating">
+
+                @for (rating of ratings; track rating) {
+                  <option [value]="rating">{{ rating }}</option>
+                }
+
+              </select>
+            </div>
+
+            <div class="form-field full-width">
+              <label>Notes</label>
+
+              <textarea
+                class="form-control"
+                rows="3"
+                name="notes"
+                [(ngModel)]="form.notes"
+                placeholder="Add additional information about this lead">
+              </textarea>
+            </div>
+
+          </div>
+
+          <div class="modal-actions">
+
+            <button
+              type="button"
+              class="btn btn-light"
+              (click)="closeForm()">
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="leadForm.invalid || companies.length === 0">
+              {{ editingId === null ? 'Save Lead' : 'Update Lead' }}
+            </button>
+
+          </div>
+
+          @if (companies.length === 0) {
+            <p class="text-danger mt-3 mb-0">
+              Add a company before creating a lead.
+            </p>
+          }
+
+        </form>
+
+      </div>
+    </div>
+
+  }
+
+</div>

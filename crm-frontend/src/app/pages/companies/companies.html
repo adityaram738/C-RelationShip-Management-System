@@ -1,0 +1,477 @@
+
+<div class="companies-page">
+
+  <!-- PAGE HEADER -->
+  <div class="page-heading">
+
+    <div>
+      <h2>Companies</h2>
+      <p>Manage your registered companies and business accounts.</p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-primary"
+      (click)="openAddForm()"
+      [disabled]="saving">
+
+      <i class="bi bi-plus-lg"></i>
+      Add Company
+
+    </button>
+
+  </div>
+
+
+  <!-- SUCCESS MESSAGE -->
+  @if (successMessage) {
+    <div class="alert alert-success alert-dismissible">
+      <i class="bi bi-check-circle-fill me-2"></i>
+      {{ successMessage }}
+
+      <button
+        type="button"
+        class="btn-close"
+        (click)="clearMessages()">
+      </button>
+    </div>
+  }
+
+
+  <!-- ERROR MESSAGE -->
+  @if (errorMessage) {
+    <div class="alert alert-danger alert-dismissible">
+      <i class="bi bi-exclamation-triangle-fill me-2"></i>
+      {{ errorMessage }}
+
+      <button
+        type="button"
+        class="btn-close"
+        (click)="clearMessages()">
+      </button>
+    </div>
+  }
+
+
+  <!-- SUMMARY CARDS -->
+  <div class="summary-row">
+
+    <div class="summary-box">
+      <span>Total Companies</span>
+      <strong>{{ companies.length }}</strong>
+    </div>
+
+    <div class="summary-box">
+      <span>Active Companies</span>
+      <strong>{{ activeCompaniesCount }}</strong>
+    </div>
+
+    <div class="summary-box">
+      <span>Inactive Companies</span>
+      <strong>{{ inactiveCompaniesCount }}</strong>
+    </div>
+
+  </div>
+
+
+  <!-- COMPANY DIRECTORY -->
+  <div class="content-card">
+
+    <div class="table-toolbar">
+
+      <div>
+        <h5>Company Directory</h5>
+        <p>Search and manage your business accounts.</p>
+      </div>
+
+      <div class="search-box">
+
+        <i class="bi bi-search"></i>
+
+        <input
+          type="text"
+          placeholder="Search companies..."
+          [(ngModel)]="searchText"
+          name="searchText">
+
+      </div>
+
+    </div>
+
+
+    <!-- LOADING STATE -->
+    @if (loading) {
+      <div class="text-center p-4">
+
+        <div class="spinner-border spinner-border-sm text-primary"></div>
+
+        <span class="ms-2">Loading companies...</span>
+
+      </div>
+    }
+
+
+    <!-- COMPANY TABLE -->
+    @if (!loading) {
+
+      <div class="table-responsive">
+
+        <table class="table align-middle">
+
+          <thead>
+
+            <tr>
+              <th>COMPANY</th>
+              <th>INDUSTRY</th>
+              <th>CITY</th>
+              <th>PHONE</th>
+              <th>STATUS</th>
+              <th>ACTIONS</th>
+            </tr>
+
+          </thead>
+
+
+          <tbody>
+
+            @for (
+              company of filteredCompanies;
+              track company.companyId
+            ) {
+
+              <tr>
+
+                <!-- COMPANY DETAILS -->
+                <td>
+
+                  <div>
+                    <strong>{{ company.companyName }}</strong>
+
+                    <small class="d-block text-muted">
+                      {{ company.website || 'No website' }}
+                    </small>
+                  </div>
+
+                </td>
+
+
+                <!-- INDUSTRY -->
+                <td>
+                  {{ company.industry || '—' }}
+                </td>
+
+
+                <!-- CITY -->
+                <td>
+                  {{ company.city || '—' }}
+                </td>
+
+
+                <!-- PHONE -->
+                <td>
+                  {{ company.phone || '—' }}
+                </td>
+
+
+                <!-- STATUS -->
+                <td>
+
+                  <span
+                    class="status-pill"
+                    [class.active-status]="company.status === 'ACTIVE'"
+                    [class.inactive-status]="company.status !== 'ACTIVE'">
+
+                    {{ company.status }}
+
+                  </span>
+
+                </td>
+
+
+                <!-- ACTIONS -->
+                <td>
+
+                  <div class="action-buttons">
+
+                    <!-- EDIT -->
+                    <button
+                      type="button"
+                      class="action-btn"
+                      title="Edit Company"
+                      (click)="openEditForm(company)"
+                      [disabled]="saving">
+
+                      <i class="bi bi-pencil"></i>
+
+                    </button>
+
+
+                    <!-- ACTIVATE / DEACTIVATE -->
+                    <button
+                      type="button"
+                      class="action-btn"
+                      title="Change Status"
+                      (click)="toggleStatus(company)"
+                      [disabled]="saving">
+
+                      <i class="bi bi-power"></i>
+
+                    </button>
+
+
+                    <!-- DELETE -->
+                    <button
+                      type="button"
+                      class="action-btn delete-btn"
+                      title="Delete Company"
+                      (click)="deleteCompany(company)"
+                      [disabled]="saving">
+
+                      <i class="bi bi-trash"></i>
+
+                    </button>
+
+                  </div>
+
+                </td>
+
+              </tr>
+
+            }
+
+
+            <!-- EMPTY STATE -->
+            @if (filteredCompanies.length === 0) {
+
+              <tr>
+
+                <td colspan="6" class="text-center p-4">
+
+                  @if (searchText.trim()) {
+                    No matching companies found.
+                  } @else {
+                    No companies found. Click Add Company to create your first company.
+                  }
+
+                </td>
+
+              </tr>
+
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+
+    <!-- TABLE FOOTER -->
+    <div class="table-footer">
+
+      Showing {{ filteredCompanies.length }}
+      of {{ companies.length }} companies
+
+    </div>
+
+  </div>
+
+
+
+  <!-- ADD / EDIT COMPANY MODAL -->
+  @if (showForm) {
+
+    <div
+      class="modal-backdrop-custom"
+      (click)="closeForm()">
+
+      <div
+        class="company-modal"
+        (click)="$event.stopPropagation()">
+
+
+        <!-- MODAL HEADER -->
+        <div class="modal-heading">
+
+          <div>
+
+            <h4>
+              {{ editingId === null ? 'Add New Company' : 'Edit Company' }}
+            </h4>
+
+            <p>Enter company information.</p>
+
+          </div>
+
+          <button
+            type="button"
+            class="close-button"
+            (click)="closeForm()"
+            [disabled]="saving">
+
+            <i class="bi bi-x-lg"></i>
+
+          </button>
+
+        </div>
+
+
+
+        <!-- COMPANY FORM -->
+        <form
+          #companyForm="ngForm"
+          (ngSubmit)="saveCompany()">
+
+          <div class="form-grid">
+
+
+            <!-- COMPANY NAME -->
+            <div class="form-field full-width">
+
+              <label>Company Name *</label>
+
+              <input
+                class="form-control"
+                type="text"
+                name="companyName"
+                [(ngModel)]="form.companyName"
+                placeholder="Enter company name"
+                required
+                maxlength="150">
+
+            </div>
+
+
+            <!-- INDUSTRY -->
+            <div class="form-field">
+
+              <label>Industry</label>
+
+              <input
+                class="form-control"
+                type="text"
+                name="industry"
+                [(ngModel)]="form.industry"
+                placeholder="e.g. Information Technology">
+
+            </div>
+
+
+            <!-- CITY -->
+            <div class="form-field">
+
+              <label>City</label>
+
+              <input
+                class="form-control"
+                type="text"
+                name="city"
+                [(ngModel)]="form.city"
+                placeholder="Enter city">
+
+            </div>
+
+
+            <!-- WEBSITE -->
+            <div class="form-field">
+
+              <label>Website</label>
+
+              <input
+                class="form-control"
+                type="url"
+                name="website"
+                [(ngModel)]="form.website"
+                placeholder="https://example.com">
+
+            </div>
+
+
+            <!-- PHONE -->
+            <div class="form-field">
+
+              <label>Phone</label>
+
+              <input
+                class="form-control"
+                type="tel"
+                name="phone"
+                [(ngModel)]="form.phone"
+                placeholder="Enter phone number">
+
+            </div>
+
+
+            <!-- STATUS -->
+            <div class="form-field full-width">
+
+              <label>Status</label>
+
+              <select
+                class="form-select"
+                name="status"
+                [(ngModel)]="form.status">
+
+                <option value="ACTIVE">Active</option>
+
+                <option value="INACTIVE">Inactive</option>
+
+              </select>
+
+            </div>
+
+
+          </div>
+
+
+
+          <!-- MODAL BUTTONS -->
+          <div class="modal-actions">
+
+            <button
+              type="button"
+              class="btn btn-light"
+              (click)="closeForm()"
+              [disabled]="saving">
+
+              Cancel
+
+            </button>
+
+
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="companyForm.invalid || saving">
+
+
+              @if (saving) {
+
+                <span
+                  class="spinner-border spinner-border-sm me-2">
+                </span>
+
+                Saving...
+
+              } @else {
+
+                {{ editingId === null ? 'Save Company' : 'Update Company' }}
+
+              }
+
+            </button>
+
+          </div>
+
+
+        </form>
+
+      </div>
+
+    </div>
+
+  }
+
+</div>

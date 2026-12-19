@@ -1,0 +1,25 @@
+
+# macOS
+.DS_Store
+
+# Angular / Node
+**/node_modules/
+**/.angular/
+**/dist/
+**/coverage/
+
+# Java / Maven
+**/target/
+
+# IDE files
+.idea/
+.vscode/
+
+# Secrets and local environment
+.env
+.env.*
+!.env.example
+**/application-local.properties
+
+# Logs
+*.log

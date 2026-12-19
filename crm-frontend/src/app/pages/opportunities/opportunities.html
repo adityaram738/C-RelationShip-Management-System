@@ -1,0 +1,372 @@
+
+<div class="opportunities-page">
+
+  <div class="page-heading">
+    <div>
+      <h2>Opportunities</h2>
+      <p>Manage potential deals and monitor your sales pipeline.</p>
+    </div>
+
+    <button
+      class="btn btn-primary"
+      (click)="openAddForm()"
+      [disabled]="qualifiedLeads.length === 0">
+      <i class="bi bi-plus-lg"></i> Add Opportunity
+    </button>
+  </div>
+
+  @if (successMessage) {
+    <div class="alert alert-success">{{ successMessage }}</div>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-danger">{{ errorMessage }}</div>
+  }
+
+  <div class="summary-row">
+
+    <div class="summary-box">
+      <span>Total Opportunities</span>
+      <strong>{{ opportunities.length }}</strong>
+    </div>
+
+    <div class="summary-box">
+      <span>Open Pipeline Value</span>
+      <strong>{{ pipelineValue | currency:'INR':'symbol':'1.0-0' }}</strong>
+    </div>
+
+    <div class="summary-box">
+      <span>Weighted Pipeline</span>
+      <strong>{{ weightedPipelineValue | currency:'INR':'symbol':'1.0-0' }}</strong>
+    </div>
+
+    <div class="summary-box">
+      <span>Deals Won</span>
+      <strong>{{ wonCount }}</strong>
+    </div>
+
+  </div>
+
+  <div class="content-card">
+
+    <div class="table-toolbar">
+
+      <div>
+        <h5>Opportunity Directory</h5>
+        <p>Track deal values, stages and expected closing dates.</p>
+      </div>
+
+      <div class="toolbar-controls">
+
+        <select
+          class="form-select stage-filter"
+          [(ngModel)]="stageFilter"
+          name="stageFilter">
+
+          <option value="ALL">All Stages</option>
+
+          @for (stage of stages; track stage) {
+            <option [value]="stage">{{ formatStage(stage) }}</option>
+          }
+
+        </select>
+
+        <div class="search-box">
+          <i class="bi bi-search"></i>
+
+          <input
+            type="text"
+            placeholder="Search opportunities..."
+            [(ngModel)]="searchText"
+            name="searchText">
+        </div>
+
+      </div>
+
+    </div>
+
+    @if (loading) {
+      <p class="text-center p-4">Loading opportunities...</p>
+    }
+
+    @if (!loading) {
+
+      <div class="table-responsive">
+
+        <table class="table align-middle">
+
+          <thead>
+            <tr>
+              <th>OPPORTUNITY</th>
+              <th>COMPANY</th>
+              <th>RELATED LEAD</th>
+              <th>ESTIMATED VALUE</th>
+              <th>EXPECTED CLOSE</th>
+              <th>STAGE</th>
+              <th>PROBABILITY</th>
+              <th>ACTIONS</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (
+              opportunity of filteredOpportunities;
+              track opportunity.opportunityId
+            ) {
+
+              <tr>
+
+                <td>
+                  <strong>{{ opportunity.opportunityName }}</strong>
+
+                  <small class="d-block text-muted">
+                    Opportunity #{{ opportunity.opportunityId }}
+                  </small>
+                </td>
+
+                <td>
+                  {{ opportunity.lead?.company?.companyName || '—' }}
+                </td>
+
+                <td>{{ getLeadName(opportunity) }}</td>
+
+                <td class="value-cell">
+                  {{ opportunity.estimatedValue | currency:'INR':'symbol':'1.0-0' }}
+                </td>
+
+                <td>
+                  {{ opportunity.expectedCloseDate | date:'mediumDate' }}
+                </td>
+
+                <td>
+                  <span class="stage-pill"
+                    [class.stage-prospecting]="opportunity.stage === 'PROSPECTING'"
+                    [class.stage-qualification]="opportunity.stage === 'QUALIFICATION'"
+                    [class.stage-proposal]="opportunity.stage === 'PROPOSAL'"
+                    [class.stage-negotiation]="opportunity.stage === 'NEGOTIATION'"
+                    [class.stage-won]="opportunity.stage === 'CLOSED_WON'"
+                    [class.stage-lost]="opportunity.stage === 'CLOSED_LOST'">
+                    {{ formatStage(opportunity.stage) }}
+                  </span>
+                </td>
+
+                <td>
+                  <div class="probability-cell">
+                    <div class="probability-track">
+                      <div
+                        class="probability-fill"
+                        [style.width.%]="opportunity.probability">
+                      </div>
+                    </div>
+
+                    <span>{{ opportunity.probability }}%</span>
+                  </div>
+                </td>
+
+                <td>
+                  <div class="action-buttons">
+
+                    <button
+                      class="action-btn"
+                      title="Edit"
+                      (click)="openEditForm(opportunity)">
+                      <i class="bi bi-pencil"></i>
+                    </button>
+
+                    <button
+                      class="action-btn delete-btn"
+                      title="Delete"
+                      (click)="deleteOpportunity(opportunity)">
+                      <i class="bi bi-trash"></i>
+                    </button>
+
+                  </div>
+                </td>
+
+              </tr>
+
+            }
+
+            @if (filteredOpportunities.length === 0) {
+              <tr>
+                <td colspan="8" class="text-center p-4">
+                  No opportunities found.
+                </td>
+              </tr>
+            }
+
+          </tbody>
+
+        </table>
+
+      </div>
+
+    }
+
+    <div class="table-footer">
+      Showing {{ filteredOpportunities.length }} of
+      {{ opportunities.length }} opportunities
+    </div>
+
+  </div>
+
+  @if (showForm) {
+
+    <div class="modal-backdrop-custom" (click)="closeForm()">
+
+      <div class="opportunity-modal" (click)="$event.stopPropagation()">
+
+        <div class="modal-heading">
+
+          <div>
+            <h4>
+              {{ editingId === null ? 'Create Opportunity' : 'Edit Opportunity' }}
+            </h4>
+
+            <p>Enter deal information and sales pipeline details.</p>
+          </div>
+
+          <button class="close-button" (click)="closeForm()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+
+        </div>
+
+        <form
+          #opportunityForm="ngForm"
+          (ngSubmit)="saveOpportunity()">
+
+          <div class="form-grid">
+
+            <div class="form-field full-width">
+              <label>Qualified Lead *</label>
+
+              <select
+                class="form-select"
+                name="leadId"
+                [(ngModel)]="form.leadId"
+                required>
+
+                <option [ngValue]="0" disabled>
+                  Select a qualified lead
+                </option>
+
+                @for (lead of qualifiedLeads; track lead.leadId) {
+                  <option [ngValue]="lead.leadId">
+                    Lead #{{ lead.leadId }} —
+                    {{ lead.company?.companyName || 'Company' }}
+                  </option>
+                }
+
+              </select>
+
+              <small class="field-hint">
+                Only leads with QUALIFIED status are available.
+              </small>
+            </div>
+
+            <div class="form-field full-width">
+              <label>Opportunity Name *</label>
+
+              <input
+                class="form-control"
+                name="opportunityName"
+                [(ngModel)]="form.opportunityName"
+                placeholder="e.g. Enterprise Software Contract"
+                required
+                maxlength="200">
+            </div>
+
+            <div class="form-field">
+              <label>Estimated Value (₹) *</label>
+
+              <input
+                class="form-control"
+                type="number"
+                name="estimatedValue"
+                [(ngModel)]="form.estimatedValue"
+                min="0"
+                step="0.01"
+                required>
+            </div>
+
+            <div class="form-field">
+              <label>Expected Close Date *</label>
+
+              <input
+                class="form-control"
+                type="date"
+                name="expectedCloseDate"
+                [(ngModel)]="form.expectedCloseDate"
+                required>
+            </div>
+
+            <div class="form-field">
+              <label>Sales Stage *</label>
+
+              <select
+                class="form-select"
+                name="stage"
+                [(ngModel)]="form.stage"
+                required>
+
+                @for (stage of stages; track stage) {
+                  <option [value]="stage">
+                    {{ formatStage(stage) }}
+                  </option>
+                }
+
+              </select>
+            </div>
+
+            <div class="form-field">
+              <label>Win Probability (%) *</label>
+
+              <input
+                class="form-control"
+                type="number"
+                name="probability"
+                [(ngModel)]="form.probability"
+                min="0"
+                max="100"
+                step="1"
+                required>
+            </div>
+
+          </div>
+
+          <div class="modal-actions">
+
+            <button
+              type="button"
+              class="btn btn-light"
+              (click)="closeForm()">
+              Cancel
+            </button>
+
+            <button
+              type="submit"
+              class="btn btn-primary"
+              [disabled]="opportunityForm.invalid || qualifiedLeads.length === 0">
+              {{ editingId === null ? 'Save Opportunity' : 'Update Opportunity' }}
+            </button>
+
+          </div>
+
+          @if (qualifiedLeads.length === 0) {
+            <p class="text-danger mt-3 mb-0">
+              No qualified leads are available. First qualify a lead
+              in the Leads page.
+            </p>
+          }
+
+        </form>
+
+      </div>
+
+    </div>
+
+  }
+
+</div>

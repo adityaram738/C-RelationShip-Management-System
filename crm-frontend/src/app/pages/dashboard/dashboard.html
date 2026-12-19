@@ -1,0 +1,180 @@
+
+<div class="dashboard">
+
+  <div class="page-heading">
+    <div>
+      <h2>Dashboard Overview</h2>
+      <p>Here's what's happening with your sales operations.</p>
+    </div>
+
+    <span class="live-label">
+      <i class="bi bi-circle-fill"></i>
+      Live CRM Data
+    </span>
+  </div>
+
+  @if (loading) {
+    <div class="content-card">Loading dashboard data...</div>
+  }
+
+  @if (error) {
+    <div class="alert alert-danger">
+      {{ error }}
+      <button class="btn btn-sm btn-outline-danger ms-3"
+              (click)="loadDashboard()">
+        Retry
+      </button>
+    </div>
+  }
+
+  @if (summary; as data) {
+
+    <div class="metric-grid">
+
+      <div class="metric-card">
+        <div class="metric-top">
+          <span>Total Companies</span>
+          <i class="bi bi-building metric-icon blue"></i>
+        </div>
+        <h3>{{ data.totalCompanies }}</h3>
+        <small>Registered companies</small>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-top">
+          <span>Total Contacts</span>
+          <i class="bi bi-people metric-icon purple"></i>
+        </div>
+        <h3>{{ data.totalContacts }}</h3>
+        <small>Registered contacts</small>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-top">
+          <span>Total Leads</span>
+          <i class="bi bi-bullseye metric-icon orange"></i>
+        </div>
+        <h3>{{ data.totalLeads }}</h3>
+        <small>Potential customers</small>
+      </div>
+
+      <div class="metric-card">
+        <div class="metric-top">
+          <span>Opportunities</span>
+          <i class="bi bi-handshake metric-icon green"></i>
+        </div>
+        <h3>{{ data.totalOpportunities }}</h3>
+        <small>Sales opportunities</small>
+      </div>
+
+    </div>
+
+    <div class="metric-grid secondary-grid">
+
+      <div class="metric-card">
+        <span>Pending Activities</span>
+        <h3>{{ data.pendingActivities }}</h3>
+      </div>
+
+      <div class="metric-card">
+        <span>Completed Activities</span>
+        <h3>{{ data.completedActivities }}</h3>
+      </div>
+
+      <div class="metric-card">
+        <span>Overdue Activities</span>
+        <h3>{{ data.overdueActivities }}</h3>
+      </div>
+
+      <div class="metric-card">
+        <span>Pipeline Value</span>
+        <h3>{{ data.totalPipelineValue | currency:'INR':'symbol':'1.0-0' }}</h3>
+      </div>
+
+    </div>
+
+    <div class="content-grid">
+
+      <div class="content-card">
+        <h5>Lead Status Overview</h5>
+        <p>Number of leads at each stage.</p>
+
+        @for (item of (data.leadsByStatus | keyvalue);
+              track item.key) {
+          <div class="status-row">
+            <span>{{ item.key }}</span>
+            <strong>{{ item.value }}</strong>
+          </div>
+        }
+      </div>
+
+      <div class="content-card">
+        <h5>Sales Pipeline</h5>
+        <p>Opportunity distribution by stage.</p>
+
+        @for (item of (data.opportunitiesByStage | keyvalue);
+              track item.key) {
+          <div class="status-row">
+            <span>{{ item.key }}</span>
+            <strong>{{ item.value }}</strong>
+          </div>
+        }
+
+        <div class="pipeline-total">
+          <span>Weighted Pipeline</span>
+          <strong>
+            {{ data.weightedPipelineValue | currency:'INR':'symbol':'1.0-0' }}
+          </strong>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="content-card activity-section">
+      <h5>Upcoming Follow-ups</h5>
+      <p>Activities scheduled for the next seven days.</p>
+
+      @for (activity of data.upcomingActivities;
+            track activity.activityId) {
+        <div class="activity-row">
+          <div>
+            <strong>{{ activity.subject }}</strong>
+            <small>
+              {{ activity.activityType }} · Lead #{{ activity.leadId }}
+            </small>
+          </div>
+
+          <span>{{ activity.dueDate | date:'medium' }}</span>
+        </div>
+      }
+
+      @if (data.upcomingActivities.length === 0) {
+        <p>No upcoming activities.</p>
+      }
+    </div>
+
+    <div class="content-card activity-section">
+      <h5>Overdue Follow-ups</h5>
+
+      @for (activity of data.overdueActivityItems;
+            track activity.activityId) {
+        <div class="activity-row">
+          <div>
+            <strong>{{ activity.subject }}</strong>
+            <small>Lead #{{ activity.leadId }}</small>
+          </div>
+
+          <span class="overdue-label">
+            {{ activity.dueDate | date:'medium' }}
+          </span>
+        </div>
+      }
+
+      @if (data.overdueActivityItems.length === 0) {
+        <p>No overdue activities.</p>
+      }
+    </div>
+
+  }
+
+</div>
