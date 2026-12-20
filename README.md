@@ -133,7 +133,7 @@ CRM-Management-System/
 
 ## 7. Requirements
 
-- Java JDK
+- Java JDK 25
 - Node.js and npm
 - Angular CLI
 - MySQL Server
