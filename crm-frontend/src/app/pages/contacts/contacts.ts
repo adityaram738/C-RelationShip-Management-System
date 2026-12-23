@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 
 import { CommonModule } from '@angular/common';
-import { FormsModule } from '@angular/forms';
+import { FormsModule, NgForm } from '@angular/forms';
 
 import { ContactService } from '../../services/contact.service';
 import { CompanyService } from '../../services/company.service';
@@ -55,6 +55,7 @@ export class Contacts implements OnInit {
     this.loadContacts();
   }
 
+  // Create an empty contact form.
   emptyForm(): ContactRequest {
     return {
       companyId: 0,
@@ -66,10 +67,12 @@ export class Contacts implements OnInit {
     };
   }
 
+  // Search contacts.
   get filteredContacts(): Contact[] {
     const query = this.searchText.trim().toLowerCase();
 
     return this.contacts.filter(contact => {
+
       const fullName =
         `${contact.firstName} ${contact.lastName}`.toLowerCase();
 
@@ -82,12 +85,14 @@ export class Contacts implements OnInit {
     });
   }
 
+  // Count active companies.
   get activeCompanyCount(): number {
     return this.companies.filter(
-      company => company.status === 'ACTIVE'
+      company => company.status?.toUpperCase() === 'ACTIVE'
     ).length;
   }
 
+  // Load companies.
   loadCompanies(): void {
     this.companyService.getAll().subscribe({
 
@@ -108,6 +113,7 @@ export class Contacts implements OnInit {
     });
   }
 
+  // Load contacts.
   loadContacts(): void {
     this.loading = true;
     this.cdr.markForCheck();
@@ -133,7 +139,12 @@ export class Contacts implements OnInit {
     });
   }
 
+  // Open add form.
   openAddForm(): void {
+    if (this.saving) {
+      return;
+    }
+
     this.editingId = null;
     this.form = this.emptyForm();
 
@@ -141,11 +152,16 @@ export class Contacts implements OnInit {
     this.showForm = true;
   }
 
+  // Open edit form.
   openEditForm(contact: Contact): void {
+    if (this.saving) {
+      return;
+    }
+
     this.editingId = contact.contactId;
 
     this.form = {
-      companyId: contact.company.companyId,
+      companyId: contact.company?.companyId ?? 0,
       firstName: contact.firstName,
       lastName: contact.lastName,
       designation: contact.designation || '',
@@ -157,6 +173,7 @@ export class Contacts implements OnInit {
     this.showForm = true;
   }
 
+  // Close form.
   closeForm(): void {
     if (this.saving) {
       return;
@@ -166,36 +183,66 @@ export class Contacts implements OnInit {
     this.editingId = null;
   }
 
-  saveContact(): void {
+  // Validate and save a contact.
+  saveContact(contactForm: NgForm): void {
 
-    // Prevent multiple submissions.
+    // Prevent repeated submissions.
     if (this.saving) {
       return;
     }
 
     this.clearMessages();
 
+    // Show validation errors for fields already touched
+    // and untouched fields when the user submits.
+    contactForm.form.markAllAsTouched();
+
+    if (contactForm.invalid) {
+      this.errorMessage =
+        'Please correct the highlighted fields before saving.';
+
+      this.cdr.markForCheck();
+      return;
+    }
+
     if (!this.form.companyId || this.form.companyId <= 0) {
       this.errorMessage = 'Please select a company.';
+      this.cdr.markForCheck();
       return;
     }
 
-    if (!this.form.firstName.trim() ||
-        !this.form.lastName.trim()) {
-      this.errorMessage = 'First and last names are required.';
+    if (
+      !this.form.firstName.trim() ||
+      !this.form.lastName.trim()
+    ) {
+      this.errorMessage =
+        'First name and last name are required.';
+
+      this.cdr.markForCheck();
       return;
     }
 
-    if (!this.form.email.trim()) {
-      this.errorMessage = 'Email is required.';
+    // Normalize the email.
+    const email = this.form.email.trim().toLowerCase();
+
+    // Explicit email format validation.
+    const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!emailPattern.test(email)) {
+      this.errorMessage =
+        'Please enter a valid email address, for example name@example.com.';
+
+      this.cdr.markForCheck();
       return;
     }
+
+    const isCreating = this.editingId === null;
 
     const request: ContactRequest = {
       ...this.form,
       firstName: this.form.firstName.trim(),
       lastName: this.form.lastName.trim(),
-      email: this.form.email.trim().toLowerCase(),
+      email: email,
       designation: this.form.designation.trim(),
       phone: this.form.phone.trim()
     };
@@ -203,16 +250,16 @@ export class Contacts implements OnInit {
     this.saving = true;
     this.cdr.markForCheck();
 
-    const operation = this.editingId === null
+    const operation = isCreating
       ? this.contactService.create(request)
-      : this.contactService.update(this.editingId, request);
+      : this.contactService.update(this.editingId!, request);
 
     operation.subscribe({
 
       next: () => {
         this.saving = false;
 
-        this.successMessage = this.editingId === null
+        this.successMessage = isCreating
           ? 'Contact created successfully.'
           : 'Contact updated successfully.';
 
@@ -239,6 +286,7 @@ export class Contacts implements OnInit {
     });
   }
 
+  // Delete contact.
   deleteContact(contact: Contact): void {
 
     if (!window.confirm(
@@ -253,7 +301,9 @@ export class Contacts implements OnInit {
     this.contactService.delete(contact.contactId).subscribe({
 
       next: () => {
-        this.successMessage = 'Contact deleted successfully.';
+        this.successMessage =
+          'Contact deleted successfully.';
+
         this.cdr.markForCheck();
 
         this.loadContacts();
@@ -272,6 +322,7 @@ export class Contacts implements OnInit {
     });
   }
 
+  // Clear messages.
   clearMessages(): void {
     this.errorMessage = '';
     this.successMessage = '';
