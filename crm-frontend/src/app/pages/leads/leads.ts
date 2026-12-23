@@ -1,5 +1,10 @@
 
-import { Component, OnInit } from '@angular/core';
+import {
+  ChangeDetectorRef,
+  Component,
+  OnInit
+} from '@angular/core';
+
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -36,6 +41,8 @@ export class Leads implements OnInit {
   statusFilter = 'ALL';
 
   loading = false;
+  saving = false;
+
   showForm = false;
   editingId: number | null = null;
 
@@ -57,7 +64,8 @@ export class Leads implements OnInit {
   constructor(
     private leadService: LeadService,
     private companyService: CompanyService,
-    private contactService: ContactService
+    private contactService: ContactService,
+    private cdr: ChangeDetectorRef
   ) {}
 
   ngOnInit(): void {
@@ -66,8 +74,10 @@ export class Leads implements OnInit {
     this.loadContacts();
   }
 
+  // Return today's date in local date format.
   private today(): string {
     const date = new Date();
+
     const localDate = new Date(
       date.getTime() - date.getTimezoneOffset() * 60000
     );
@@ -75,6 +85,7 @@ export class Leads implements OnInit {
     return localDate.toISOString().slice(0, 10);
   }
 
+  // Empty lead form.
   emptyForm(): LeadRequest {
     return {
       companyId: 0,
@@ -88,10 +99,12 @@ export class Leads implements OnInit {
     };
   }
 
+  // Search and status filtering.
   get filteredLeads(): Lead[] {
     const query = this.searchText.trim().toLowerCase();
 
     return this.leads.filter(lead => {
+
       const contactName = lead.contact
         ? `${lead.contact.firstName} ${lead.contact.lastName}`.toLowerCase()
         : '';
@@ -106,7 +119,9 @@ export class Leads implements OnInit {
         lead.assignedTo,
         lead.status,
         lead.rating
-      ].some(value => value?.toLowerCase().includes(query));
+      ].some(value =>
+        value?.toLowerCase().includes(query)
+      );
 
       const matchesStatus =
         this.statusFilter === 'ALL' ||
@@ -116,77 +131,154 @@ export class Leads implements OnInit {
     });
   }
 
+  // Total new leads.
   get newLeadsCount(): number {
     return this.leads.filter(
       lead => lead.status?.toUpperCase() === 'NEW'
     ).length;
   }
 
+  // Total qualified leads.
   get qualifiedLeadsCount(): number {
     return this.leads.filter(
       lead => lead.status?.toUpperCase() === 'QUALIFIED'
     ).length;
   }
 
+  // Total converted leads.
   get convertedLeadsCount(): number {
     return this.leads.filter(
       lead => lead.status?.toUpperCase() === 'CONVERTED'
     ).length;
   }
 
+  // Contacts belonging to the selected company.
   get availableContacts(): Contact[] {
     return this.contacts.filter(
-      contact => contact.company?.companyId === this.form.companyId
+      contact =>
+        contact.company?.companyId === this.form.companyId
     );
   }
 
+  // Load leads.
   loadLeads(): void {
+
     this.loading = true;
+    this.errorMessage = '';
+
+    this.cdr.markForCheck();
+
     this.leadService.getAll().subscribe({
+
       next: data => {
-        this.leads = data;
+
+        this.leads = Array.isArray(data) ? data : [];
+
         this.loading = false;
+
+        console.log('Leads loaded successfully:', this.leads);
+
+        this.cdr.markForCheck();
       },
+
       error: err => {
-        this.errorMessage = err?.error?.message ||
-          'Unable to load leads. Check the backend.';
+
+        console.error('Lead API error:', err);
+
         this.loading = false;
+
+        if (err?.name === 'TimeoutError') {
+          this.errorMessage =
+            'The Leads API took too long to respond. Check whether Spring Boot is running.';
+        } else {
+          this.errorMessage =
+            err?.error?.message ||
+            'Unable to load leads. Check the backend connection.';
+        }
+
+        this.cdr.markForCheck();
       }
+
     });
   }
 
+  // Load companies for dropdown.
   loadCompanies(): void {
+
     this.companyService.getAll().subscribe({
-      next: data => this.companies = data,
+
+      next: data => {
+        this.companies = Array.isArray(data) ? data : [];
+        this.cdr.markForCheck();
+      },
+
       error: err => {
-        this.errorMessage = err?.error?.message ||
+
+        console.error('Company API error:', err);
+
+        this.errorMessage =
+          err?.error?.message ||
           'Unable to load companies.';
+
+        this.cdr.markForCheck();
       }
+
     });
   }
 
+  // Load contacts for dropdown.
   loadContacts(): void {
+
     this.contactService.getAll().subscribe({
-      next: data => this.contacts = data,
+
+      next: data => {
+        this.contacts = Array.isArray(data) ? data : [];
+        this.cdr.markForCheck();
+      },
+
       error: err => {
-        this.errorMessage = err?.error?.message ||
+
+        console.error('Contact API error:', err);
+
+        this.errorMessage =
+          err?.error?.message ||
           'Unable to load contacts.';
+
+        this.cdr.markForCheck();
       }
+
     });
   }
 
+  // Reset contact when company changes.
   onCompanyChange(): void {
     this.form.contactId = null;
+    this.cdr.markForCheck();
   }
 
+  // Open add form.
   openAddForm(): void {
+
+    if (this.saving) {
+      return;
+    }
+
     this.editingId = null;
     this.form = this.emptyForm();
-    this.showForm = true;
+
     this.clearMessages();
+
+    this.showForm = true;
+    this.cdr.markForCheck();
   }
 
+  // Open edit form.
   openEditForm(lead: Lead): void {
+
+    if (this.saving) {
+      return;
+    }
+
     this.editingId = lead.leadId;
 
     this.form = {
@@ -200,20 +292,50 @@ export class Leads implements OnInit {
       notes: lead.notes || ''
     };
 
-    this.showForm = true;
     this.clearMessages();
+
+    this.showForm = true;
+    this.cdr.markForCheck();
   }
 
+  // Close the form.
   closeForm(): void {
+
+    if (this.saving) {
+      return;
+    }
+
     this.showForm = false;
     this.editingId = null;
+
+    this.cdr.markForCheck();
   }
 
+  // Create or update a lead.
   saveLead(): void {
+
+    // Prevent duplicate submissions.
+    if (this.saving) {
+      return;
+    }
+
     this.clearMessages();
 
     if (!this.form.companyId || this.form.companyId <= 0) {
       this.errorMessage = 'Please select a company.';
+      this.cdr.markForCheck();
+      return;
+    }
+
+    if (!this.form.source.trim()) {
+      this.errorMessage = 'Lead source is required.';
+      this.cdr.markForCheck();
+      return;
+    }
+
+    if (!this.form.assignedTo.trim()) {
+      this.errorMessage = 'Please enter the assigned sales representative.';
+      this.cdr.markForCheck();
       return;
     }
 
@@ -225,46 +347,101 @@ export class Leads implements OnInit {
       notes: this.form.notes.trim()
     };
 
-    const operation = this.editingId === null
+    const isCreating = this.editingId === null;
+
+    const operation = isCreating
       ? this.leadService.create(request)
-      : this.leadService.update(this.editingId, request);
+      : this.leadService.update(this.editingId!, request);
+
+    this.saving = true;
+    this.cdr.markForCheck();
 
     operation.subscribe({
+
       next: () => {
-        this.successMessage = this.editingId === null
+
+        this.saving = false;
+
+        this.successMessage = isCreating
           ? 'Lead created successfully.'
           : 'Lead updated successfully.';
 
-        this.closeForm();
+        this.showForm = false;
+        this.editingId = null;
+
+        this.cdr.markForCheck();
+
         this.loadLeads();
       },
+
       error: err => {
-        this.errorMessage = err?.error?.message ||
+
+        console.error('Save lead error:', err);
+
+        this.saving = false;
+
+        this.errorMessage =
+          err?.error?.message ||
           'Unable to save lead. Check the entered details.';
+
+        this.cdr.markForCheck();
       }
+
     });
   }
 
+  // Delete a lead.
   deleteLead(lead: Lead): void {
-    if (!window.confirm(
-      `Delete this lead (ID: ${lead.leadId})?`
-    )) {
+
+    if (this.saving) {
       return;
     }
 
+    const confirmed = window.confirm(
+      `Delete this lead (ID: ${lead.leadId})?`
+    );
+
+    if (!confirmed) {
+      return;
+    }
+
+    this.clearMessages();
+
+    this.saving = true;
+    this.cdr.markForCheck();
+
     this.leadService.delete(lead.leadId).subscribe({
+
       next: () => {
+
+        this.saving = false;
+
         this.successMessage = 'Lead deleted successfully.';
+
+        this.cdr.markForCheck();
+
         this.loadLeads();
       },
+
       error: err => {
-        this.errorMessage = err?.error?.message ||
+
+        console.error('Delete lead error:', err);
+
+        this.saving = false;
+
+        this.errorMessage =
+          err?.error?.message ||
           'Cannot delete this lead while it has linked activities or opportunities.';
+
+        this.cdr.markForCheck();
       }
+
     });
   }
 
+  // Get contact display name.
   getContactName(lead: Lead): string {
+
     if (!lead.contact) {
       return 'No contact linked';
     }
@@ -272,8 +449,10 @@ export class Leads implements OnInit {
     return `${lead.contact.firstName} ${lead.contact.lastName}`;
   }
 
+  // Clear success and error messages.
   clearMessages(): void {
     this.errorMessage = '';
     this.successMessage = '';
   }
+
 }
