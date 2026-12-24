@@ -1,6 +1,7 @@
 
 import { Routes } from '@angular/router';
 
+import { LeadDetails } from './pages/lead-details/lead-details';
 import { Dashboard } from './pages/dashboard/dashboard';
 import { Companies } from './pages/companies/companies';
 import { Contacts } from './pages/contacts/contacts';
@@ -15,6 +16,7 @@ export const routes: Routes = [
   { path: 'companies', component: Companies },
   { path: 'contacts', component: Contacts },
   { path: 'leads', component: Leads },
+  { path: 'leads/:id', component: LeadDetails },
   { path: 'activities', component: Activities },
   { path: 'opportunities', component: Opportunities },
 

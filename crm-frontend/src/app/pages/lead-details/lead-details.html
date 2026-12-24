@@ -1,0 +1,95 @@
+<div class="details-page">
+
+  <div class="page-heading">
+    <div>
+      <h2>Lead Details</h2>
+      <p>View complete sales lead information.</p>
+    </div>
+
+    <button class="btn btn-outline-primary" (click)="goBack()">
+      <i class="bi bi-arrow-left"></i> Back to Leads
+    </button>
+  </div>
+
+  @if (loading) {
+    <p>Loading lead details...</p>
+  }
+
+  @if (errorMessage) {
+    <div class="alert alert-danger">{{ errorMessage }}</div>
+  }
+
+  @if (lead; as item) {
+
+    <div class="details-card">
+
+      <div class="details-header">
+        <div>
+          <h3>{{ item.contact
+            ? item.contact.firstName + ' ' + item.contact.lastName
+            : 'Lead #' + item.leadId }}</h3>
+
+          <p>Lead ID: #{{ item.leadId }}</p>
+        </div>
+
+        <span class="badge bg-primary">
+          {{ item.status }}
+        </span>
+      </div>
+
+      <div class="details-grid">
+
+        <div>
+          <label>Company</label>
+          <strong>{{ item.company.companyName }}</strong>
+        </div>
+
+        <div>
+          <label>Contact Person</label>
+          <strong>
+            {{ item.contact
+              ? item.contact.firstName + ' ' + item.contact.lastName
+              : 'No contact linked' }}
+          </strong>
+        </div>
+
+        <div>
+          <label>Contact Email</label>
+          <strong>{{ item.contact?.email || '—' }}</strong>
+        </div>
+
+        <div>
+          <label>Lead Source</label>
+          <strong>{{ item.leadSource || item.source || '—' }}</strong>
+        </div>
+
+        <div>
+          <label>Assigned To</label>
+          <strong>{{ item.assignedTo || '—' }}</strong>
+        </div>
+
+        <div>
+          <label>Created Date</label>
+          <strong>{{ item.createdDate }}</strong>
+        </div>
+
+        <div>
+          <label>Lead Status</label>
+          <strong>{{ item.status }}</strong>
+        </div>
+
+        <div>
+          <label>Lead Rating</label>
+          <strong>{{ item.rating || '—' }}</strong>
+        </div>
+
+        <div class="full-width">
+          <label>Notes</label>
+          <p>{{ item.notes || 'No additional notes.' }}</p>
+        </div>
+
+      </div>
+
+    </div>
+  }
+</div>

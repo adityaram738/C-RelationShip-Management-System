@@ -5,6 +5,8 @@ import {
   OnInit
 } from '@angular/core';
 
+import { RouterLink } from '@angular/router';
+
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
@@ -27,7 +29,7 @@ import type {
 
 @Component({
   selector: 'app-leads',
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, RouterLink],
   templateUrl: './leads.html',
   styleUrl: './leads.css'
 })

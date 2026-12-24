@@ -151,6 +151,14 @@
 
                     <button
                       class="action-btn"
+                      type="button"
+                      title="View Details"
+                      [routerLink]="['/leads', lead.leadId]">
+                      <i class="bi bi-eye"></i>
+                    </button>
+
+                    <button
+                      class="action-btn"
                       title="Edit"
                       (click)="openEditForm(lead)">
                       <i class="bi bi-pencil"></i>

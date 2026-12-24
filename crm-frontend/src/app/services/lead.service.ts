@@ -4,6 +4,9 @@ import { HttpClient } from '@angular/common/http';
 import { Observable, timeout } from 'rxjs';
 
 export interface Lead {
+
+  leadSource?: string | null;
+  
   leadId: number;
 
   company: {
