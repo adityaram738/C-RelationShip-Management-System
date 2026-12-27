@@ -334,3 +334,29 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* Bootstrap's table cell inset shadow can otherwise leave the header white
+   even when its background is changed. Override both the cell colour and
+   Bootstrap's table background variable in dark mode. */
+:host-context(html[data-theme='dark']) .companies-page .table {
+  --bs-table-bg: transparent;
+  --bs-table-color: #d0d9e6;
+  --bs-table-border-color: #34445d;
+}
+
+:host-context(html[data-theme='dark']) .companies-page .table thead th {
+  color: #dce5f1 !important;
+  background: #202d42 !important;
+  background-color: #202d42 !important;
+  border-color: #3a4a61 !important;
+  box-shadow: inset 0 0 0 9999px #202d42 !important;
+  font-weight: 700;
+}
+
+:host-context(html[data-theme='dark']) .companies-page .table tbody td {
+  color: #c5cfdd;
+}
+
+:host-context(html[data-theme='dark']) .companies-page .table tbody td .text-muted {
+  color: #aebbd0 !important;
+}

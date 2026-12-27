@@ -64,3 +64,57 @@
   color: #8290a4;
   font-size: 11px;
 }
+
+.theme-toggle {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #e2e8f0;
+  border-radius: 11px;
+  background: #f8fafc;
+  color: #526078;
+  font-size: 17px;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease, transform 0.2s ease;
+}
+
+.theme-toggle:hover {
+  background: #edf3ff;
+  border-color: #cbdaf7;
+  color: #2672e8;
+  transform: translateY(-1px);
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid rgba(52, 120, 246, 0.3);
+  outline-offset: 2px;
+}
+
+@media (max-width: 768px) {
+  .topbar-right {
+    gap: 12px;
+  }
+
+  .profile small {
+    display: none;
+  }
+}
+
+/* Keep the topbar title and subtitle crisp against the dark surface. */
+:host-context(html[data-theme='dark']) .topbar h5 {
+  color: #f8fafc !important;
+}
+
+:host-context(html[data-theme='dark']) .topbar p {
+  color: #c0ccdc !important;
+}
+
+:host-context(html[data-theme='dark']) .profile strong {
+  color: #eef3fa !important;
+}
+
+:host-context(html[data-theme='dark']) .profile small,
+:host-context(html[data-theme='dark']) .topbar-date {
+  color: #aebbd0 !important;
+}
