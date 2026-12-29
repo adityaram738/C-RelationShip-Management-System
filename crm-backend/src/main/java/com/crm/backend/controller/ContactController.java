@@ -22,6 +22,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 @RestController
@@ -40,8 +41,11 @@ public class ContactController {
         @NotBlank @Size(max = 100) String firstName,
         @NotBlank @Size(max = 100) String lastName,
         @Size(max = 100) String designation,
-        @Email @Size(max = 150) String email,
-        @Size(max = 20) String phone
+        @NotBlank @Email @Size(max = 150) String email,
+        @Pattern(
+            regexp = "^(?:[0-9]{10})?$",
+            message = "Phone number must contain exactly 10 digits."
+        ) String phone
     ) {
         public Contact toEntity() {
             Contact contact = new Contact();

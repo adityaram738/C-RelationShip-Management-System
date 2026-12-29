@@ -20,6 +20,7 @@ import com.crm.backend.service.CompanyService;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 
 @RestController
@@ -38,7 +39,10 @@ public class CompanyController {
         @Size(max = 100) String industry,
         @Size(max = 255) String website,
         @Size(max = 100) String city,
-        @Size(max = 20) String phone,
+        @Pattern(
+            regexp = "^(?:[0-9]{10})?$",
+            message = "Phone number must contain exactly 10 digits."
+        ) String phone,
         @Size(max = 20) String status
     ) {
         public Company toEntity() {
