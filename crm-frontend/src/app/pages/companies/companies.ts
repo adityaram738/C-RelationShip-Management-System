@@ -9,6 +9,7 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 
 import { CompanyService } from '../../services/company.service';
+import { downloadCsv } from '../../shared/csv-export';
 
 import type {
   Company,
@@ -75,6 +76,34 @@ export class Companies implements OnInit {
       );
 
     });
+  }
+
+  // Export only the companies currently visible after searching.
+  exportCompanies(): void {
+    const rows = this.filteredCompanies.map(company => [
+      company.companyId,
+      company.companyName,
+      company.industry,
+      company.website,
+      company.city,
+      company.phone,
+      company.status
+    ]);
+
+    downloadCsv(
+      'crm-companies',
+      ['Company ID', 'Company Name', 'Industry', 'Website', 'City', 'Phone', 'Status'],
+      rows
+    );
+  }
+
+  // Keep phone input to a maximum of 10 numeric digits.
+  sanitizePhoneInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digitsOnly = input.value.replace(/\D/g, '').slice(0, 10);
+
+    input.value = digitsOnly;
+    this.form.phone = digitsOnly;
   }
 
   // Count active companies.
@@ -158,7 +187,7 @@ export class Companies implements OnInit {
       industry: company.industry || '',
       website: company.website || '',
       city: company.city || '',
-      phone: company.phone || '',
+      phone: (company.phone || '').replace(/\D/g, '').slice(0, 10),
       status: company.status || 'ACTIVE'
     };
 
@@ -198,6 +227,15 @@ export class Companies implements OnInit {
       return;
     }
 
+    const phone = (this.form.phone || '').replace(/\D/g, '').slice(0, 10);
+    this.form.phone = phone;
+
+    if (phone && phone.length !== 10) {
+      this.errorMessage = 'Phone number must contain exactly 10 digits.';
+      this.cdr.markForCheck();
+      return;
+    }
+
     const isCreating = this.editingId === null;
 
     const request: CompanyRequest = {
@@ -206,7 +244,7 @@ export class Companies implements OnInit {
       industry: this.form.industry?.trim() || '',
       website: this.form.website?.trim() || '',
       city: this.form.city?.trim() || '',
-      phone: this.form.phone?.trim() || ''
+      phone: phone
     };
 
     // Disable repeated submissions.

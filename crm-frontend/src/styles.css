@@ -451,3 +451,74 @@ html[data-theme='dark'] .modal-actions .btn-light {
   border-color: #526781 !important;
   color: #f0f4fa !important;
 }
+
+/* CSV export controls shared by the five CRM directories. */
+.csv-toolbar-controls {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.csv-toolbar-controls .search-box {
+  flex: 1 1 220px;
+}
+
+.export-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 9px 13px;
+  border: 1px solid #198754;
+  border-radius: 8px;
+  background: transparent;
+  color: #157347;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+  transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.export-button:hover:not(:disabled) {
+  background: #198754;
+  border-color: #198754;
+  color: #fff;
+}
+
+.export-button:disabled {
+  cursor: not-allowed;
+  opacity: 0.48;
+}
+
+html[data-theme='dark'] .export-button {
+  border-color: #3d9f6b;
+  color: #91e0b1;
+}
+
+html[data-theme='dark'] .export-button:hover:not(:disabled) {
+  background: #256b49;
+  border-color: #4db47d;
+  color: #fff;
+}
+
+@media (max-width: 1100px) {
+  .csv-toolbar-controls {
+    width: 100%;
+  }
+}
+
+@media (max-width: 600px) {
+  .csv-toolbar-controls {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .csv-toolbar-controls .search-box,
+  .csv-toolbar-controls .export-button {
+    width: 100%;
+  }
+}
+

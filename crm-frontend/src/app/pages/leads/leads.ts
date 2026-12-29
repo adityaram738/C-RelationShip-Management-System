@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { LeadService } from '../../services/lead.service';
 import { CompanyService } from '../../services/company.service';
 import { ContactService } from '../../services/contact.service';
+import { downloadCsv } from '../../shared/csv-export';
 
 import type {
   Lead,
@@ -131,6 +132,29 @@ export class Leads implements OnInit {
 
       return matchesSearch && matchesStatus;
     });
+  }
+
+  // Export only the leads currently visible after search and status filtering.
+  exportLeads(): void {
+    const rows = this.filteredLeads.map(lead => [
+      lead.leadId,
+      lead.contact ? `${lead.contact.firstName} ${lead.contact.lastName}`.trim() : '',
+      lead.contact?.email || '',
+      lead.company?.companyName || '',
+      lead.company?.companyId ?? '',
+      lead.source || lead.leadSource || '',
+      lead.assignedTo,
+      lead.createdDate,
+      lead.status,
+      lead.rating,
+      lead.notes
+    ]);
+
+    downloadCsv(
+      'crm-leads',
+      ['Lead ID', 'Contact Name', 'Contact Email', 'Company', 'Company ID', 'Source', 'Assigned To', 'Created Date', 'Status', 'Rating', 'Notes'],
+      rows
+    );
   }
 
   // Total new leads.

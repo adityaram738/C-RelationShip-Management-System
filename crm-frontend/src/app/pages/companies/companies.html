@@ -84,6 +84,8 @@
         <p>Search and manage your business accounts.</p>
       </div>
 
+      <div class="csv-toolbar-controls">
+
       <div class="search-box">
 
         <i class="bi bi-search"></i>
@@ -93,6 +95,17 @@
           placeholder="Search companies..."
           [(ngModel)]="searchText"
           name="searchText">
+
+      </div>
+        <button
+          type="button"
+          class="export-button"
+          (click)="exportCompanies()"
+          [disabled]="loading || filteredCompanies.length === 0"
+          title="Export the currently visible companies as CSV">
+          <i class="bi bi-file-earmark-spreadsheet"></i>
+          Export CSV
+        </button>
 
       </div>
 
@@ -399,7 +412,19 @@
                 type="tel"
                 name="phone"
                 [(ngModel)]="form.phone"
-                placeholder="Enter phone number">
+                #phoneModel="ngModel"
+                inputmode="numeric"
+                autocomplete="tel"
+                maxlength="10"
+                pattern="^[0-9]{10}$"
+                (input)="sanitizePhoneInput($event)"
+                placeholder="Enter 10-digit phone number">
+
+              @if (phoneModel.invalid && (phoneModel.touched || phoneModel.dirty)) {
+                <small class="text-danger d-block mt-1">
+                  Enter exactly 10 digits (numbers only).
+                </small>
+              }
 
             </div>
 

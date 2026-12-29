@@ -10,6 +10,7 @@ import { FormsModule } from '@angular/forms';
 
 import { ActivityService } from '../../services/activity.service';
 import { LeadService } from '../../services/lead.service';
+import { downloadCsv } from '../../shared/csv-export';
 
 import type {
   Activity,
@@ -147,6 +148,38 @@ export class Activities implements OnInit {
 
       return matchesSearch && matchesStatus;
     });
+  }
+
+  // Export only the activities currently visible after search and status filtering.
+  exportActivities(): void {
+    const rows = this.filteredActivities.map(activity => {
+      const contactName = activity.lead?.contact
+        ? `${activity.lead.contact.firstName} ${activity.lead.contact.lastName}`.trim()
+        : '';
+      const status = activity.completedDate
+        ? 'COMPLETED'
+        : this.isOverdue(activity) ? 'OVERDUE' : 'PENDING';
+
+      return [
+        activity.activityId,
+        activity.subject,
+        activity.type,
+        activity.lead?.leadId ?? '',
+        contactName,
+        activity.lead?.company?.companyName || '',
+        activity.dueDate,
+        activity.completedDate || '',
+        status,
+        activity.outcome || '',
+        activity.notes || ''
+      ];
+    });
+
+    downloadCsv(
+      'crm-activities',
+      ['Activity ID', 'Subject', 'Type', 'Lead ID', 'Related Contact', 'Company', 'Due Date', 'Completed Date', 'Status', 'Outcome', 'Notes'],
+      rows
+    );
   }
 
   // Load all activities.

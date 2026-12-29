@@ -10,6 +10,7 @@ import { FormsModule, NgForm } from '@angular/forms';
 
 import { ContactService } from '../../services/contact.service';
 import { CompanyService } from '../../services/company.service';
+import { downloadCsv } from '../../shared/csv-export';
 
 import type {
   Contact,
@@ -83,6 +84,36 @@ export class Contacts implements OnInit {
         contact.company?.companyName?.toLowerCase().includes(query)
       );
     });
+  }
+
+  // Export only the contacts currently visible after searching.
+  exportContacts(): void {
+    const rows = this.filteredContacts.map(contact => [
+      contact.contactId,
+      contact.firstName,
+      contact.lastName,
+      `${contact.firstName} ${contact.lastName}`.trim(),
+      contact.company?.companyName || '',
+      contact.company?.companyId ?? '',
+      contact.designation,
+      contact.email,
+      contact.phone
+    ]);
+
+    downloadCsv(
+      'crm-contacts',
+      ['Contact ID', 'First Name', 'Last Name', 'Full Name', 'Company', 'Company ID', 'Designation', 'Email', 'Phone'],
+      rows
+    );
+  }
+
+  // Keep phone input to a maximum of 10 numeric digits.
+  sanitizePhoneInput(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const digitsOnly = input.value.replace(/\D/g, '').slice(0, 10);
+
+    input.value = digitsOnly;
+    this.form.phone = digitsOnly;
   }
 
   // Count active companies.
@@ -166,7 +197,7 @@ export class Contacts implements OnInit {
       lastName: contact.lastName,
       designation: contact.designation || '',
       email: contact.email,
-      phone: contact.phone || ''
+      phone: (contact.phone || '').replace(/\D/g, '').slice(0, 10)
     };
 
     this.clearMessages();
@@ -192,6 +223,15 @@ export class Contacts implements OnInit {
     }
 
     this.clearMessages();
+
+    const phone = (this.form.phone || '').replace(/\D/g, '').slice(0, 10);
+    this.form.phone = phone;
+
+    if (phone && phone.length !== 10) {
+      this.errorMessage = 'Phone number must contain exactly 10 digits.';
+      this.cdr.markForCheck();
+      return;
+    }
 
     // Show validation errors for fields already touched
     // and untouched fields when the user submits.
@@ -244,7 +284,7 @@ export class Contacts implements OnInit {
       lastName: this.form.lastName.trim(),
       email: email,
       designation: this.form.designation.trim(),
-      phone: this.form.phone.trim()
+      phone: phone
     };
 
     this.saving = true;

@@ -53,7 +53,7 @@
         <p>Monitor follow-ups and activity completion.</p>
       </div>
 
-      <div class="toolbar-controls">
+      <div class="toolbar-controls csv-toolbar-controls">
 
         <select
           class="form-select status-filter"
@@ -76,6 +76,15 @@
             [(ngModel)]="searchText"
             name="searchText">
         </div>
+        <button
+          type="button"
+          class="export-button"
+          (click)="exportActivities()"
+          [disabled]="loading || filteredActivities.length === 0"
+          title="Export the currently visible activities as CSV">
+          <i class="bi bi-file-earmark-spreadsheet"></i>
+          Export CSV
+        </button>
 
       </div>
 

@@ -56,7 +56,7 @@
         <p>Track deal values, stages and expected closing dates.</p>
       </div>
 
-      <div class="toolbar-controls">
+      <div class="toolbar-controls csv-toolbar-controls">
 
         <select
           class="form-select stage-filter"
@@ -80,6 +80,15 @@
             [(ngModel)]="searchText"
             name="searchText">
         </div>
+        <button
+          type="button"
+          class="export-button"
+          (click)="exportOpportunities()"
+          [disabled]="loading || filteredOpportunities.length === 0"
+          title="Export the currently visible opportunities as CSV">
+          <i class="bi bi-file-earmark-spreadsheet"></i>
+          Export CSV
+        </button>
 
       </div>
 

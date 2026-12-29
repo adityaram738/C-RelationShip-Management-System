@@ -10,6 +10,7 @@ import { FormsModule } from '@angular/forms';
 
 import { OpportunityService } from '../../services/opportunity.service';
 import { LeadService } from '../../services/lead.service';
+import { downloadCsv } from '../../shared/csv-export';
 
 import type {
   Opportunity,
@@ -171,6 +172,33 @@ export class Opportunities implements OnInit {
 
       return matchesSearch && matchesStage;
     });
+  }
+
+  // Export only the opportunities currently visible after search and stage filtering.
+  exportOpportunities(): void {
+    const rows = this.filteredOpportunities.map(opportunity => {
+      const contactName = opportunity.lead?.contact
+        ? `${opportunity.lead.contact.firstName} ${opportunity.lead.contact.lastName}`.trim()
+        : '';
+
+      return [
+        opportunity.opportunityId,
+        opportunity.opportunityName,
+        opportunity.lead?.leadId ?? '',
+        contactName,
+        opportunity.lead?.company?.companyName || '',
+        opportunity.estimatedValue,
+        opportunity.expectedCloseDate,
+        opportunity.stage,
+        opportunity.probability
+      ];
+    });
+
+    downloadCsv(
+      'crm-opportunities',
+      ['Opportunity ID', 'Opportunity Name', 'Lead ID', 'Related Contact', 'Company', 'Estimated Value (INR)', 'Expected Close Date', 'Stage', 'Probability (%)'],
+      rows
+    );
   }
 
   // Load opportunities.

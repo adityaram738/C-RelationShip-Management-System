@@ -53,7 +53,7 @@
         <p>View, search and manage your sales leads.</p>
       </div>
 
-      <div class="toolbar-controls">
+      <div class="toolbar-controls csv-toolbar-controls">
 
         <select
           class="form-select status-filter"
@@ -77,6 +77,15 @@
             [(ngModel)]="searchText"
             name="searchText">
         </div>
+        <button
+          type="button"
+          class="export-button"
+          (click)="exportLeads()"
+          [disabled]="loading || filteredLeads.length === 0"
+          title="Export the currently visible leads as CSV">
+          <i class="bi bi-file-earmark-spreadsheet"></i>
+          Export CSV
+        </button>
 
       </div>
     </div>
